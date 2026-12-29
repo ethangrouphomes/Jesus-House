@@ -5,7 +5,9 @@
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const at = (d, t) => { const [h, m] = t.split(':'); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), +h, +m); };
   const clock = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
-  const now = new Date();
+  // Dates and the countdown follow Atlanta time, wherever the visitor is.
+  const atlanta = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const now = atlanta();
 
   // next date for a weekly service / an event; null when a one-off is over
   const weekly = s => {
@@ -32,7 +34,12 @@
   const mains = C.services.filter(s => s.main);
   const next = (mains.length ? mains : C.services).map(s => ({ s, d: weekly(s) })).sort((a, b) => a.d - b.d)[0];
   if (next) $('nextService').textContent = next.d <= now ? `${next.s.name} is on now`
-    : `${next.s.name}, ${next.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${clock(next.s.start)}`;
+    : `${next.s.name}, ${next.d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' })} at ${clock(next.s.start)}`;
+  const count = () => {
+    const m = Math.ceil((next.d - atlanta()) / 6e4);
+    $('count').innerHTML = m <= 0 ? '' : [[Math.floor(m / 1440), 'days'], [Math.floor(m / 60) % 24, 'hrs'], [m % 60, 'min']].map(x => `<span><b>${x[0]}</b>${x[1]}</span>`).join('');
+  };
+  if (next) { count(); setInterval(count, 15000); }
   $('where').textContent = C.address || 'In person and online';
   $('services').innerHTML = C.services.map(s => `<li><b>${esc(s.name)}<time>${DAYS[s.day]}, ${clock(s.start)}</time></b><span>${esc(s.about)}</span></li>`).join('');
   $('parking').textContent = C.parking;
@@ -40,19 +47,19 @@
   $('directions').innerHTML = map ? `<a class="btn wine" href="${esc(map)}">Get directions</a>` : '<a class="btn wine" href="#prayer" data-topic="Planning a visit">Tell us you\'re coming</a>';
 
   const events = C.events.map(e => ({ e, d: eventDate(e) })).filter(x => x.d).sort((a, b) => a.d - b.d);
-  $('eventList').innerHTML = events.map(({ e, d }) => `<li><div class="date">${d.getDate()}<small>${d.toLocaleDateString('en-GB', { month: 'long' })}</small></div><div><h3>${esc(e.name)}</h3><p>${esc(e.about)}</p></div><div class="when">${DAYS[d.getDay()]}, ${clock(e.start)}</div></li>`).join('')
+  $('eventList').innerHTML = events.map(({ e, d }) => `<li><div class="date">${d.getDate()}<small>${d.toLocaleDateString('en-US', { month: 'long' })}</small></div><div><h3>${esc(e.name)}</h3><p>${esc(e.about)}</p></div><div class="when">${DAYS[d.getDay()]}, ${clock(e.start)}</div></li>`).join('')
     || '<li>New dates are on the way. Please check back soon.</li>';
 
   const yt = link(C.youtube), v = C.latestSermon;
   $('watchText').textContent = yt ? 'Watch our services live on YouTube from your phone, computer or TV, and catch up on past messages whenever you like.' : "Our online service link will be posted here. In the meantime, send us a message and we'll help you join.";
-  $('watchLinks').innerHTML = yt ? `<a class="btn sun" href="${yt}">Watch on YouTube</a>` : '<a class="btn sun" href="#prayer">Ask for the link</a>';
+  $('watchLinks').innerHTML = yt ? `<a class="btn red" href="${yt}">Watch on YouTube</a>` : '<a class="btn red" href="#prayer">Ask for the link</a>';
   $('screen').innerHTML = /^[\w-]{11}$/.test(v.videoId)
     ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.videoId}" title="${esc(v.title || 'Latest sermon')}" loading="lazy" allowfullscreen></iframe>`
-    : `<svg viewBox="0 0 640 360" aria-hidden="true"><rect width="640" height="360" fill="#3f2c9c"/><path d="M170 0h70l130 360H40zM400 0h70l130 360H270z" fill="#5b46c4" opacity=".45"/><path d="M313 60h14v42h38v14h-38v110h-14V116h-38v-14h38z" fill="#ffc933"/><path d="M0 300Q320 250 640 300v60H0z" fill="#170b47"/><path d="M286 210h68l-9 84h-50z" fill="#fff3e0"/><path d="M320 210h34l-9 84h-25z" fill="#e6cfc0"/><g fill="#171230">${[30, 105, 180, 255, 330, 405, 480, 555].map((x, i) => `<circle cx="${x + 28}" cy="${314 + i % 2 * 8}" r="19"/><path d="M${x - 8} 372q6-40 36-40t36 40z"/>${i % 3 ? '' : `<path d="M${x + 52} 350l16-66 9 3-10 70z"/>`}`).join('')}</g></svg>`;
+    : '<img src="img/photos/online.jpg" width="600" height="400" loading="lazy" alt="Worshippers with raised hands in front of blue stage lights">';
 
   const b = C.bank, g = link(C.giveLink);
   $('giveBox').innerHTML = (g ? `<h3>Give online</h3><p><a class="btn wine" href="${g}">Give securely</a></p>` : '')
-    + (b.number ? `<h3>Bank transfer</h3><dl>${[['Bank', b.name], ['Account name', b.account], ['Account number', b.number], ['Sort code', b.sortCode]].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>` : '')
+    + (b.number ? `<h3>Bank transfer</h3><dl>${[['Bank', b.name], ['Account name', b.account], ['Account number', b.number], ['Routing number', b.routing]].filter(r => r[1]).map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>` : '')
     + (g || b.number ? '' : '<h3>Give in person</h3><p>You can give during any of our services. Online giving details will be posted here.</p>');
 
   const contact = [C.address && esc(C.address), C.phone && `<a href="tel:${esc(C.phone.replace(/[^+\d]/g, ''))}">${esc(C.phone)}</a>`, C.email && `<a href="mailto:${esc(C.email)}">${esc(C.email)}</a>`].filter(Boolean);
@@ -89,16 +96,33 @@
 
   // Loading screen: at least 1.2s so it doesn't flicker, at most 3.5s on slow connections.
   let done = false;
-  const ready = () => { if (done) return; done = true; root.classList.remove('loading'); root.classList.add('ready'); setTimeout(() => $('loader').remove(), 800); reveal(); };
+  const ready = () => { if (done) return; done = true; root.classList.remove('loading'); root.classList.add('ready'); setTimeout(() => $('loader').remove(), 1000); reveal(); if (!calm) setTimeout(swap, 2600); };
   const loaded = () => setTimeout(ready, calm ? 0 : Math.max(0, 1200 - performance.now()));
   if (document.readyState === 'complete') loaded(); else addEventListener('load', loaded);
   setTimeout(ready, 3500);
+
+  // Headline: runs through each word once, then settles back on "you".
+  const swap = () => {
+    const el = $('swap'), words = ['your family', 'your kids', 'your story', 'you'];
+    const step = () => {
+      const w = words.shift(); if (!w) return;
+      el.classList.add('out');
+      setTimeout(() => { el.textContent = w; el.classList.replace('out', 'pre'); void el.offsetWidth; el.classList.remove('pre'); setTimeout(step, 1900); }, 320);
+    };
+    step();
+  };
+  // Specks of light rising through the photo
+  if (!calm) for (let i = 0; i < 16; i++) {
+    const s = document.createElement('s'), z = 4 + i * 7 % 10;
+    s.style.cssText = `left:${i * 61 % 100}%;width:${z}px;height:${z}px;animation-duration:${8 + i * 5 % 7}s;animation-delay:${i * 13 % 8}s`;
+    $('lights').append(s);
+  }
 
   // Scroll reveals. Elements are only hidden here, so the page is complete if this never runs.
   const quote = document.querySelector('blockquote');
   const groups = calm ? [] : [
     ['.band h2, .band .lead, #visit .split > div:first-child > :not(h2):not(.lead), #about .split > div:first-child > p, .foot > div', 'up'],
-    ['.times, #about .pad, .screen, .givebox, #form', 'right'],
+    ['.times, .verse img, #about .pad, .screen, .givebox, #form', 'right'],
     ['.steps li, .m.glass', 'pop'],
     ['.faq, .events, .times li, .mission li, .events li', 'up']
   ];
@@ -122,14 +146,18 @@
   };
 
   // Progress line, hero depth and current menu item
-  const scene = document.querySelector('.scene'), links = [...nav.querySelectorAll('a')];
+  const hero = document.querySelector('.hero'), links = [...nav.querySelectorAll('a')];
   const spots = links.map(a => document.querySelector(a.getAttribute('href')));
+  new IntersectionObserver(([e]) => hero.classList.toggle('off', !e.isIntersecting)).observe(hero);
   let tick = false;
   const onScroll = () => {
     tick = false;
     const y = scrollY, max = root.scrollHeight - innerHeight;
     $('progress').style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-    if (!calm && y < innerHeight * 1.2) scene.style.setProperty('--y', y);
+    if (!calm) {
+      if (y < innerHeight * 1.2) hero.style.setProperty('--y', y);
+      if (y < innerHeight * 3) $('ticker').style.transform = `translateX(${-y * .45}px)`;
+    }
     let cur = -1, best = -Infinity;
     spots.forEach((s, i) => { const t = s.getBoundingClientRect().top; if (t < innerHeight * .4 && t > best) { best = t; cur = i; } });
     links.forEach((a, i) => i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));

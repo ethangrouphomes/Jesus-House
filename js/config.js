@@ -7,7 +7,7 @@ window.CHURCH = {
   // Notice at the very top, e.g. "No midweek service this Thursday." Blank hides it.
   notice: "",
 
-  address: "",            // "12 Example Street, City, Postcode"
+  address: "",            // "123 Example Street, Atlanta, GA 30303"
   phone: "",
   email: "",              // prayer requests and messages are sent here
   parking: "",            // e.g. "Free parking behind the building."
@@ -18,7 +18,7 @@ window.CHURCH = {
   latestSermon: { title: "", videoId: "" }, // videoId = the part after "watch?v="
 
   giveLink: "",           // online giving page
-  bank: { name: "", account: "", number: "", sortCode: "" },
+  bank: { name: "", account: "", number: "", routing: "" },
 
   // Optional form service address (e.g. Formspree). Blank = opens the visitor's email app.
   formEndpoint: "",
@@ -37,6 +37,6 @@ window.CHURCH = {
     { name: "Thanksgiving Sunday", monthly: { week: 1, day: 0 }, start: "10:00", end: "12:30", about: "We open each month by thanking God for the last one. Bring your testimony." },
     { name: "Night of prayer",     monthly: { week: 1, day: 5 }, start: "21:00", end: "23:59", about: "An evening of worship and intercession for our families, city and nations." },
     { name: "Newcomers' lunch",    monthly: { week: 3, day: 0 }, start: "12:30", end: "14:00", about: "New here? Stay for a meal and meet the pastors and team." },
-    { name: "Community outreach",  monthly: { week: 4, day: 6 }, start: "11:00", end: "14:00", about: "Serving our neighbours with food, friendship and good news." }
+    { name: "Community outreach",  monthly: { week: 4, day: 6 }, start: "11:00", end: "14:00", about: "Serving our neighbors with food, friendship and good news." }
   ]
 };
