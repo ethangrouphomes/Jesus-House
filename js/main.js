@@ -154,10 +154,7 @@
     tick = false;
     const y = scrollY, max = root.scrollHeight - innerHeight;
     $('progress').style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-    if (!calm) {
-      if (y < innerHeight * 1.2) hero.style.setProperty('--y', y);
-      if (y < innerHeight * 3) $('ticker').style.transform = `translateX(${-y * .45}px)`;
-    }
+    if (!calm && y < innerHeight * 1.2) hero.style.setProperty('--y', y);
     let cur = -1, best = -Infinity;
     spots.forEach((s, i) => { const t = s.getBoundingClientRect().top; if (t < innerHeight * .4 && t > best) { best = t; cur = i; } });
     links.forEach((a, i) => i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
